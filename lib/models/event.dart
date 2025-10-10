@@ -11,6 +11,7 @@ class Event {
   final String? detailLink;
   final double? longitude;
   final double? latitude;
+  bool isFavorite; // 🔹 Thêm dòng này
 
   Event({
     this.eventId,
@@ -25,6 +26,7 @@ class Event {
     this.detailLink,
     this.longitude,
     this.latitude,
+    this.isFavorite = false, // 🔹 Mặc định false
   });
 
   /// Tạo object từ Map SQLite

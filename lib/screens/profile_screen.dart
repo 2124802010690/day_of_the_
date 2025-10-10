@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart';
+import 'package:path/path.dart' as p;
+import 'package:easy_localization/easy_localization.dart';
+
 import '../services/db_helper.dart';
-import '../models/user_model.dart'; // đổi sang file chứa class User
+import '../models/user_model.dart';
 import 'login_screen.dart';
 import 'update_info_screen.dart';
 import 'change_password_screen.dart';
@@ -43,7 +45,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     }
 
-    // fallback: nếu không có userId trong prefs
     if (!mounted) return;
     setState(() {
       _user = widget.user;
@@ -60,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (pickedFile != null) {
       final appDir = await getApplicationDocumentsDirectory();
-      final fileName = basename(pickedFile.path);
+      final fileName = p.basename(pickedFile.path);
       final savedImage =
           await File(pickedFile.path).copy('${appDir.path}/$fileName');
 
@@ -84,15 +85,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
 
       await DBHelper().updateUser(updated);
+      Navigator.pop(context, updated);
     }
   }
+
+  // ✅ Thêm chức năng đổi ngôn ngữ
+Future<void> _changeLanguage() async {
+  showModalBottomSheet(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    ),
+    builder: (context) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.language, color: Colors.blue),
+            title: const Text("Tiếng Việt"),
+            onTap: () async {
+              await context.setLocale(const Locale('vi'));
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(tr('language_switched'))),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.language, color: Colors.blue),
+            title: const Text("English"),
+            onTap: () async {
+              await context.setLocale(const Locale('en'));
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(tr('language_switched'))),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.language, color: Colors.blue),
+            title: const Text("中文"),
+            onTap: () async {
+              await context.setLocale(const Locale('zh'));
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(tr('language_switched'))),
+              );
+            },
+          ),
+        ],
+      );
+    },
+  );
+}
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF003366),
       appBar: AppBar(
-        title: const Text("Thông tin cá nhân", style: TextStyle(color: Colors.white)),
+        title: Text(tr('profile_info'),
+            style: const TextStyle(color: Colors.white)),
         backgroundColor: const Color(0xFF003366),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -101,68 +154,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.all(24.0),
           child: Card(
             elevation: 8,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Padding(
               padding: const EdgeInsets.all(24.0),
-              child: 
-Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    GestureDetector(
-      onTap: _pickImage,
-      child: CircleAvatar(
-        radius: 50,
-        backgroundImage: (_user.avatar != null && File(_user.avatar!).existsSync())
-            ? FileImage(File(_user.avatar!))
-            : const AssetImage("assets/images/avatar.png") as ImageProvider,
-      ),
-    ),
-    const SizedBox(height: 16),
-    Text(
-      _user.fullName?.isNotEmpty == true ? _user.fullName! : _user.username,
-      style: const TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.bold,
-        color: Colors.black87,
-      ),
-    ),
-    const SizedBox(height: 8),
-    Text(
-      _user.email,
-      style: const TextStyle(fontSize: 16, color: Colors.black54),
-    ),
-    const SizedBox(height: 20),
-    const Divider(),
-
-    // ✅ Thông tin chi tiết
-    _buildInfoRow(Icons.account_circle, "Họ và tên", _user.fullName ?? "Chưa có"),
-    _buildInfoRow(Icons.person, "Tên đăng nhập", _user.username),
-    _buildInfoRow(Icons.email, "Email", _user.email),
-
-
-    const SizedBox(height: 30),
-    _buildActionButtons(context),
-    const SizedBox(height: 30),
-    ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.red,
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      onPressed: () {
-        _logout();
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (Route<dynamic> route) => false,
-        );
-      },
-      icon: const Icon(Icons.logout, color: Colors.white),
-      label: const Text("Đăng xuất", style: TextStyle(fontSize: 16, color: Colors.white)),
-    ),
-  ],
-),
-
-           
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: _pickImage,
+                    child: CircleAvatar(
+                      radius: 50,
+                      backgroundImage:
+                          (_user.avatar != null && File(_user.avatar!).existsSync())
+                              ? FileImage(File(_user.avatar!))
+                              : const AssetImage("assets/images_date/avatar.png")
+                                  as ImageProvider,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _user.fullName?.isNotEmpty == true
+                        ? _user.fullName!
+                        : _user.username,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _user.email,
+                    style:
+                        const TextStyle(fontSize: 16, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  _buildInfoRow(Icons.account_circle, tr('fullname'),
+                      _user.fullName ?? tr('not_set')),
+                  _buildInfoRow(Icons.person, tr('username'), _user.username),
+                  _buildInfoRow(Icons.email, "Email", _user.email),
+                  const SizedBox(height: 30),
+                  _buildActionButtons(context),
+                  const SizedBox(height: 30),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 32, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      _logout();
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                            builder: (context) => const LoginScreen()),
+                        (Route<dynamic> route) => false,
+                      );
+                    },
+                    icon: const Icon(Icons.logout, color: Colors.white),
+                    label: Text(tr('logout'),
+                        style: const TextStyle(
+                            fontSize: 16, color: Colors.white)),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -178,7 +236,8 @@ Column(
   Widget _buildInfoRow(IconData icon, String title, String value) {
     return ListTile(
       leading: Icon(icon, color: Colors.blue),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      title: Text(title,
+          style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(value),
     );
   }
@@ -189,7 +248,7 @@ Column(
       children: [
         _buildActionButton(
           icon: Icons.edit,
-          label: "Cập nhật",
+          label: tr('update'),
           onPressed: () async {
             final updatedUser = await Navigator.push<User?>(
               context,
@@ -207,15 +266,22 @@ Column(
         ),
         _buildActionButton(
           icon: Icons.lock,
-          label: "Đổi mật khẩu",
+          label: tr('change_password'),
           onPressed: () {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ChangePasswordScreen(userId: _user.userId!),
+                builder: (context) =>
+                    ChangePasswordScreen(userId: _user.userId!),
               ),
             );
           },
+        ),
+        // 🔹 Thêm nút đổi ngôn ngữ
+        _buildActionButton(
+          icon: Icons.language,
+          label: tr('language'),
+          onPressed: _changeLanguage,
         ),
       ],
     );
@@ -241,7 +307,8 @@ Column(
           ),
         ),
         const SizedBox(height: 8),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(label,
+            style: const TextStyle(fontSize: 12, color: Colors.black54)),
       ],
     );
   }

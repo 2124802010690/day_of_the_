@@ -72,6 +72,32 @@ Future<void> _onUpgrade(
   return maps.map((e) => Person.fromMap(e)).toList();
 }
 
+Future<List<Person>> getPeopleByEventId(int eventId) async {
+  final db = await database;
+  final List<Map<String, dynamic>> maps = await db.rawQuery('''
+    SELECT 
+      P.person_id, 
+      P.full_name, 
+      P.birth_date, 
+      P.death_date, 
+      P.biography, 
+      P.image_url,
+      -- ⚠️ BỔ SUNG CÁC CỘT THIẾU ⚠️
+      P.birth_place, 
+      P.death_place, 
+      P.nationality, 
+      P.notable_works,
+      -- ---------------------------
+      PE.role
+    FROM PERSON AS P
+    INNER JOIN PERSON_EVENT AS PE ON P.person_id = PE.person_id
+    WHERE PE.event_id = ?
+  ''', [eventId]);
+
+  return List.generate(maps.length, (i) {
+    return Person.fromMap(maps[i]);
+  });
+}
 
   /// ✅ Trả về List<Event>
   Future<List<Event>> getEvents() async {
@@ -156,7 +182,50 @@ Future<void> _onUpgrade(
     whereArgs: [userId],
   );
 }
+// Kiểm tra sự kiện có nằm trong danh sách yêu thích không
+Future<bool> isFavorite(int userId, int eventId) async {
+  final db = await database;
+  final res = await db.query(
+    'FAVORITE', // ✅ đúng tên bảng
+    where: 'user_id = ? AND event_id = ?',
+    whereArgs: [userId, eventId],
+  );
+  return res.isNotEmpty;
+}
 
+// Thêm sự kiện vào danh sách yêu thích
+Future<void> addFavorite(int userId, int eventId) async {
+  final db = await database;
+  await db.insert(
+    'FAVORITE', // ✅ đúng tên bảng
+    {
+      'user_id': userId, // ✅ đúng tên cột
+      'event_id': eventId,
+    },
+    conflictAlgorithm: ConflictAlgorithm.ignore, // tránh lỗi UNIQUE
+  );
+}
 
+// Xóa khỏi danh sách yêu thích
+Future<void> removeFavorite(int userId, int eventId) async {
+  final db = await database;
+  await db.delete(
+    'FAVORITE', // ✅ đúng tên bảng
+    where: 'user_id = ? AND event_id = ?',
+    whereArgs: [userId, eventId],
+  );
+}
+
+// Lấy danh sách sự kiện yêu thích
+Future<List<Event>> getFavoriteEvents(int userId) async {
+  final db = await database;
+  final result = await db.rawQuery('''
+    SELECT e.* FROM EVENT e
+    JOIN FAVORITE f ON e.event_id = f.event_id
+    WHERE f.user_id = ?
+  ''', [userId]);
+
+  return result.map((e) => Event.fromMap(e)).toList();
+}
 
 }

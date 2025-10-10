@@ -1,11 +1,12 @@
 import 'dart:convert';
-import 'package:crypto/crypto.dart';  // để hash password
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:easy_localization/easy_localization.dart';
 import '../services/db_helper.dart';
 import 'register_screen.dart';
 import '../models/user_model.dart';
-import 'home_screen.dart'; // nhớ tạo HomeScreen để chuyển đến sau login
+import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,14 +21,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   String _error = '';
 
-  /// 🔑 Hàm hash password (SHA256)
   String hashPassword(String password) {
     final bytes = utf8.encode(password);
     final digest = sha256.convert(bytes);
     return digest.toString();
   }
 
-  /// ✅ Hàm đăng nhập
   void _login() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -40,23 +39,31 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (user != null) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('userId', user.userId!); // dùng userId đúng theo model
+      await prefs.setInt('userId', user.userId!);
 
-      // cập nhật last_login trong DB
       user.lastLogin = DateTime.now().toIso8601String();
       await DBHelper().updateUser(user);
 
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => HomeScreen(user: user), // chuyển qua HomeScreen
+          builder: (_) => HomeScreen(user: user, currentUser: user),
         ),
       );
     } else {
       setState(() {
-        _error = 'Email hoặc mật khẩu không đúng';
+        _error = tr('login_error');
       });
     }
+  }
+
+  /// 🈯 Thay đổi ngôn ngữ
+  Future<void> _changeLanguage(Locale locale) async {
+    await context.setLocale(locale);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("${tr('language')}: ${locale.languageCode}")),
+    );
   }
 
   @override
@@ -65,17 +72,43 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: const Color(0xFF003366),
       body: Stack(
         children: [
+          // 🔹 Chọn ngôn ngữ ở góc trên
+          Positioned(
+            top: 40,
+            right: 10,
+            child: PopupMenuButton<Locale>(
+              icon: const Icon(Icons.language, color: Colors.white),
+              onSelected: _changeLanguage,
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: const Locale('vi'),
+                  child: Text(tr('vietnamese')),
+                ),
+                PopupMenuItem(
+                  value: const Locale('en'),
+                  
+                  child: Text(tr('english')),
+                ),
+                PopupMenuItem(
+                  value: const Locale('zh'),
+                  child: Text(tr('chinese')),
+                ),
+              ],
+            ),
+          ),
+
+          // 🔹 Logo và tiêu đề
           Positioned(
             top: MediaQuery.of(context).size.height * 0.05,
             left: 0,
             right: 0,
             child: Column(
-              children: const [
-                Icon(Icons.calendar_month, color: Colors.white, size: 80),
-                SizedBox(height: 10),
+              children: [
+                const Icon(Icons.calendar_month, color: Colors.white, size: 80),
+                const SizedBox(height: 10),
                 Text(
-                  'Day of the year',
-                  style: TextStyle(
+                  tr('app_name'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -84,6 +117,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ),
+
+          // 🔹 Form đăng nhập
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
@@ -108,9 +143,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 20),
-                    const Text(
-                      'Đăng nhập',
-                      style: TextStyle(
+                    Text(
+                      tr('login'),
+                      style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF003366),
@@ -123,11 +158,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         children: [
                           _buildTextField(
-                              _emailController, 'Email', Icons.email),
+                              _emailController, tr('email'), Icons.email),
                           const SizedBox(height: 20),
                           _buildTextField(
                             _passwordController,
-                            'Mật khẩu',
+                            tr('password'),
                             Icons.lock,
                             obscureText: true,
                           ),
@@ -148,9 +183,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            child: const Text(
-                              'Đăng nhập',
-                              style: TextStyle(
+                            child: Text(
+                              tr('login'),
+                              style: const TextStyle(
                                   color: Colors.white, fontSize: 16),
                             ),
                           ),
@@ -164,9 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               );
                             },
-                            child: const Text(
-                              'Bạn chưa có tài khoản? Đăng ký ngay.',
-                              style: TextStyle(color: Color(0xFF003366)),
+                            child: Text(
+                              tr('no_account'),
+                              style: const TextStyle(color: Color(0xFF003366)),
                             ),
                           ),
                         ],
@@ -205,7 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return 'Vui lòng nhập $hintText';
+            return tr('enter_field', args: [hintText]);
           }
           return null;
         },

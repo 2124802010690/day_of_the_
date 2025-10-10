@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/user_model.dart'; // class User
+import 'package:easy_localization/easy_localization.dart'; // 🌍 Thêm để hỗ trợ đa ngôn ngữ
+import '../models/user_model.dart';
 
 class UpdateInfoScreen extends StatefulWidget {
   final User user;
@@ -45,7 +46,7 @@ class _UpdateInfoScreenState extends State<UpdateInfoScreen> {
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thông tin đã được cập nhật.')),
+        SnackBar(content: Text(tr('info_updated'))), // 🌍 tự dịch
       );
 
       Navigator.pop(context, updatedUser); // ✅ trả về User
@@ -54,14 +55,16 @@ class _UpdateInfoScreenState extends State<UpdateInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.locale; // ✅ để rebuild UI khi ngôn ngữ thay đổi
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0D47A1),
+      backgroundColor: const Color(0xFF003366),
       appBar: AppBar(
-        title: const Text(
-          "Cập nhật thông tin",
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          tr('update_info_title'),
+          style: const TextStyle(color: Colors.white),
         ),
-        backgroundColor: const Color(0xFF0D47A1),
+        backgroundColor: const Color(0xFF003366),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Center(
@@ -79,31 +82,35 @@ class _UpdateInfoScreenState extends State<UpdateInfoScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Thông tin cá nhân',
-                      style: TextStyle(
+                    Text(
+                      tr('personal_info'),
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0D47A1),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _buildTextField(_usernameController, "Tên đăng nhập", Icons.person),
+                    _buildTextField(
+                        _usernameController, tr('username'), Icons.person),
                     const SizedBox(height: 16),
-                    _buildTextField(_fullNameController, "Họ và tên", Icons.badge),
+                    _buildTextField(
+                        _fullNameController, tr('fullname'), Icons.badge),
                     const SizedBox(height: 24),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0D47A1),
-                        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 40, vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       onPressed: _updateUser,
-                      child: const Text(
-                        "Lưu thay đổi",
-                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      child: Text(
+                        tr('save_changes'),
+                        style:
+                            const TextStyle(fontSize: 16, color: Colors.white),
                       ),
                     ),
                   ],
@@ -128,7 +135,7 @@ class _UpdateInfoScreenState extends State<UpdateInfoScreen> {
       ),
       validator: (value) {
         if (value == null || value.isEmpty) {
-          return 'Vui lòng nhập $label';
+          return tr('enter_field', args: [label]); // 🌍 tự dịch
         }
         return null;
       },

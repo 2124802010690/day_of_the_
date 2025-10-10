@@ -9,7 +9,7 @@ class Person {
   final String? biography;
   final String? notableWorks; // CSV hoặc JSON
   final String? imageUrl;
-
+  final String? role;
   Person({
     required this.personId,
     required this.fullName,
@@ -21,6 +21,7 @@ class Person {
     this.biography,
     this.notableWorks,
     this.imageUrl,
+    this.role,
   });
 
   factory Person.fromMap(Map<String, dynamic> map) {
@@ -35,6 +36,7 @@ class Person {
       biography: map['biography'],
       notableWorks: map['notable_works'],
       imageUrl: map['image_url'],
+      role: map['role'] as String?,
     );
   }
 

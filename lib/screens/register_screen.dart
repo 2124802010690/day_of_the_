@@ -5,6 +5,7 @@ import '../services/db_helper.dart'; // Giả định DBHelper nằm ở đây
 import '../models/user_model.dart'; // Giả định User Model nằm ở đây
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 // Hàm Hash Password (Giữ nguyên)
 String hashPassword(String password) {
@@ -51,7 +52,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _passwordController.addListener(
         () => _checkPasswordStrength(_passwordController.text));
   }
-
+  // 🔹 Hàm đổi ngôn ngữ
+  Future<void> _changeLanguage(Locale locale) async {
+    await context.setLocale(locale);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("${tr('language')}: ${locale.languageCode}")),
+    );
+  }
   @override
   void dispose() {
     _usernameController.dispose();
@@ -254,70 +262,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   /// Đăng ký (Đã thêm Loading State)
   Future<void> _register() async {
-    // 1. Validate Form trước
     if (!_formKey.currentState!.validate()) return;
-
-    // 2. Bật trạng thái Loading
-    setState(() {
-      _isLoading = true;
-      _message = ''; // Xóa thông báo cũ
-    });
+    setState(() { _isLoading = true; _message = ''; });
 
     final username = _usernameController.text.trim();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final confirm = _confirmPasswordController.text;
 
-    // 3. Kiểm tra khớp mật khẩu lần nữa (nếu validation trên chưa đủ)
     if (password != confirm) {
       setState(() {
-        _isLoading = false; // TẮT LOADING nếu lỗi
-        _message = 'Mật khẩu xác nhận không khớp';
+        _isLoading = false;
+        _message = tr('password_not_match');
         _isSuccess = false;
       });
       return;
     }
 
-    // Hash password và tạo User
     final hashedPassword = hashPassword(password);
     final now = DateTime.now().toIso8601String();
+    final newUser = User(username: username, email: email, passwordHash: hashedPassword, registrationDate: now);
 
-    final newUser = User(
-      username: username,
-      email: email,
-      passwordHash: hashedPassword,
-      registrationDate: now,
-      // ... các trường khác null
-    );
-
-    // 4. Gọi DB Helper
     final result = await DBHelper().registerUser(newUser);
 
     if (!mounted) return;
-
-    // 5. Tắt Loading và xử lý kết quả
     setState(() {
-      _isLoading = false; // <-- TẮT LOADING
+      _isLoading = false;
       if (result == -1) {
-        _message = 'Email hoặc Username đã tồn tại! Vui lòng dùng thông tin khác.';
+        _message = tr('register_fail');
         _isSuccess = false;
       } else {
-        _message = 'Đăng ký thành công!';
+        _message = tr('register_success');
         _isSuccess = true;
       }
     });
 
     if (result != -1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Đăng ký thành công, quay lại đăng nhập")),
-      );
-
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr('register_success'))));
       Future.delayed(const Duration(seconds: 1), () {
         if (mounted) Navigator.pop(context);
       });
     }
   }
-
   // Hàm tạo TextField (Đã thêm Email validation)
   Widget _buildTextField(TextEditingController controller, String hintText,
       IconData icon,
@@ -340,18 +327,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         validator: (value) {
           if (value == null || value.isEmpty) {
-            return 'Vui lòng nhập $hintText';
+            return  '${tr('enter_field')} $hintText';
           }
           
           // Thêm kiểm tra định dạng email
-          if (hintText == 'Email' && 
+          if (hintText == tr('email') && 
               !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-              return 'Email không hợp lệ';
+              return tr('email_invalid');
           }
 
           if (hintText == 'Xác nhận mật khẩu' &&
               value != _passwordController.text) {
-            return 'Mật khẩu không khớp';
+            return tr('password_not_match');
           }
           return null;
         },
@@ -365,27 +352,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
       backgroundColor: const Color(0xFF003366),
       body: Stack(
         children: [
-          // Logo và tiêu đề (Giữ nguyên)
+          // 🌐 Nút đổi ngôn ngữ
           Positioned(
-            top: MediaQuery.of(context).size.height * 0.05,
-            left: 0,
-            right: 0,
-            child: Column(
-              children: const [
-                Icon(Icons.calendar_month, color: Colors.white, size: 80),
-                SizedBox(height: 10),
-                Text(
-                  'Day of the year',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold),
-                ),
+            top: 40,
+            right: 10,
+            child: PopupMenuButton<Locale>(
+              icon: const Icon(Icons.language, color: Colors.white),
+              onSelected: _changeLanguage,
+              itemBuilder: (context) => [
+                PopupMenuItem(value: const Locale('vi'), child: Text(tr('vietnamese'))),
+                PopupMenuItem(value: const Locale('en'), child: Text(tr('english'))),
+                PopupMenuItem(value: const Locale('zh'), child: Text(tr('chinese'))),
               ],
             ),
           ),
-          
-          // Form Đăng ký
+
+          // 🧊 Logo và tiêu đề
+          Positioned(
+            top: MediaQuery.of(context).size.height * 0.05,
+            left: 0, right: 0,
+            child: Column(
+              children: [
+                const Icon(Icons.calendar_month, color: Colors.white, size: 80),
+                const SizedBox(height: 10),
+                Text(tr('app_name'),
+                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+
+          // 📋 Form đăng ký
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
@@ -394,13 +390,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(30.0),
-                    topRight: Radius.circular(30.0)),
+                    topLeft: Radius.circular(30.0), topRight: Radius.circular(30.0)),
                 boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      spreadRadius: 5)
+                  BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, spreadRadius: 5)
                 ],
               ),
               child: SingleChildScrollView(
@@ -408,75 +400,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 20),
-                    const Text(
-                      'Đăng ký tài khoản',
-                      style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF003366)),
-                      textAlign: TextAlign.center,
-                    ),
+                    Text(tr('register_title'),
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF003366)),
+                        textAlign: TextAlign.center),
                     const SizedBox(height: 40),
                     Form(
                       key: _formKey,
                       child: Column(
                         children: [
-                          _buildTextField(
-                            _usernameController,
-                            'Tên đăng nhập',
-                            Icons.person,
-                          ),
+                          _buildTextField(_usernameController, tr('username'), Icons.person),
+                          const SizedBox(height: 20),
+                          _buildTextField(_emailController, tr('email'), Icons.email),
                           const SizedBox(height: 20),
                           _buildTextField(
-                            _emailController,
-                            'Email',
-                            Icons.email,
-                          ),
-                          const SizedBox(height: 20),
-                          _buildTextField(
-                            _passwordController,
-                            'Mật khẩu',
-                            Icons.lock,
+                            _passwordController, tr('password'), Icons.lock,
                             obscureText: _obscurePassword,
                             suffixIcon: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
                                   icon: Icon(_obscurePassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
-                                  },
+                                      ? Icons.visibility_off : Icons.visibility),
+                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.refresh),
                                   onPressed: () {
-                                    // Logic tạo mật khẩu mới (Giữ nguyên)
                                     String newPass = _generatePassword(
-                                      length: _genLength,
-                                      alpha: _alphaOption,
-                                      nonAlpha: _nonAlphaOption,
-                                    );
+                                        length: _genLength,
+                                        alpha: _alphaOption,
+                                        nonAlpha: _nonAlphaOption);
                                     setState(() {
                                       _passwordController.text = newPass;
                                       _confirmPasswordController.text = newPass;
                                       _checkPasswordStrength(newPass);
                                     });
                                     Clipboard.setData(ClipboardData(text: newPass));
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text("Mật khẩu mới đã được tạo & copy")),
-                                    );
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(SnackBar(content: Text(tr('password_generated'))));
                                   },
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(height: 10),
-                          
-                          // Thanh hiển thị độ mạnh mật khẩu (Giữ nguyên)
                           LinearProgressIndicator(
                             value: _passwordStrength,
                             backgroundColor: Colors.grey[300],
@@ -488,19 +455,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             minHeight: 6,
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            "Strength: $_passwordStrengthLabel",
-                            style: TextStyle(
-                              color: _passwordStrength >= 0.75
-                                  ? Colors.green
-                                  : _passwordStrength >= 0.5
-                                      ? Colors.orange
-                                      : Colors.red,
-                            ),
-                          ),
+                          Text("${tr('password_strength')}: $_passwordStrengthLabel"),
                           const SizedBox(height: 20),
-                          
-                          // Nút Generator và Copy (Giữ nguyên)
+
                           Row(
                             children: [
                               Expanded(
@@ -511,21 +468,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     minimumSize: const Size(double.infinity, 45),
                                   ),
                                   icon: const Icon(Icons.password),
-                                  label: const Text("Password Generator"),
+                                  label: Text(tr('password_generator')),
                                 ),
                               ),
                               const SizedBox(width: 10),
                               ElevatedButton.icon(
                                 onPressed: () {
                                   if (_passwordController.text.isNotEmpty) {
-                                    Clipboard.setData(
-                                      ClipboardData(text: _passwordController.text),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text("Mật khẩu đã được copy"),
-                                      ),
-                                    );
+                                    Clipboard.setData(ClipboardData(text: _passwordController.text));
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(SnackBar(content: Text(tr('password_copied'))));
                                   }
                                 },
                                 style: ElevatedButton.styleFrom(
@@ -533,58 +485,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   minimumSize: const Size(45, 45),
                                 ),
                                 icon: const Icon(Icons.copy, size: 20),
-                                label: const Text("Copy"),
+                                label: Text(tr('copy_password')),
                               ),
                             ],
                           ),
-                          
-                          // Xác nhận mật khẩu
-                          _buildTextField(
-                            _confirmPasswordController,
-                            'Xác nhận mật khẩu',
-                            Icons.lock,
-                            obscureText: _obscureConfirmPassword,
-                            suffixIcon: IconButton(
-                              icon: Icon(_obscureConfirmPassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
-                              onPressed: () {
-                                setState(() {
-                                  _obscureConfirmPassword =
-                                      !_obscureConfirmPassword;
-                                });
-                              },
-                            ),
-                          ),
+                          _buildTextField(_confirmPasswordController, tr('confirm_password'),
+                              Icons.lock,
+                              obscureText: _obscureConfirmPassword,
+                              suffixIcon: IconButton(
+                                icon: Icon(_obscureConfirmPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility),
+                                onPressed: () => setState(
+                                    () => _obscureConfirmPassword = !_obscureConfirmPassword),
+                              )),
                           const SizedBox(height: 20),
-                          
-                          // NÚT ĐĂNG KÝ (Đã thêm Loading State)
                           ElevatedButton(
-                            // Vô hiệu hóa nút khi đang loading
                             onPressed: _isLoading ? null : _register,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF003366),
                               minimumSize: const Size(double.infinity, 50),
                             ),
                             child: _isLoading
-                                ? const CircularProgressIndicator(color: Colors.white) // HIỂN THỊ LOADING
-                                : const Text(
-                                    'Đăng ký',
-                                    style: TextStyle(color: Colors.white),
-                                  ),
+                                ? const CircularProgressIndicator(color: Colors.white)
+                                : Text(tr('register'),
+                                    style: const TextStyle(color: Colors.white)),
                           ),
-                          
-                          // Phần Đăng nhập và Thông báo (Giữ nguyên)
                           const SizedBox(height: 12),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text("Đã có tài khoản? "),
+                              Text(tr('already_have_account')),
                               TextButton(
                                 onPressed: () => Navigator.pop(context),
-                                child: const Text(
-                                  "Đăng nhập",
-                                  style: TextStyle(color: Color(0xFF003366)),
+                                child: Text(
+                                  tr('login'),
+                                  style: const TextStyle(color: Color(0xFF003366)),
                                 ),
                               ),
                             ],
@@ -595,12 +531,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               child: Text(
                                 _message,
                                 style: TextStyle(
-                                    color: _isSuccess
-                                        ? Colors.green
-                                        : Colors.red),
+                                    color: _isSuccess ? Colors.green : Colors.red),
                                 textAlign: TextAlign.center,
                               ),
-                            )
+                            ),
                         ],
                       ),
                     ),
@@ -608,9 +542,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
             ),
-          )
+          ),
         ],
       ),
     );
   }
+
 }
