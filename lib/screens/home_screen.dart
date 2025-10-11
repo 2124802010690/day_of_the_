@@ -238,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => EventByDayScreen(
-                                  date: "Tất cả",
+                                  date: "",
                                   events: allEvents,
                                   currentUser: widget.currentUser,
                                 ),

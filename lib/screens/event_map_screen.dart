@@ -220,7 +220,7 @@ class _EventMapScreenState extends State<EventMapScreen> {
           MapLibreMap(
             styleString: "https://demotiles.maplibre.org/style.json",
             onMapCreated: _onMapCreated,
-            initialCameraPosition: CameraPosition(target: _initialLatLng, zoom: 5.3),
+            initialCameraPosition: CameraPosition(target: _initialLatLng, zoom: 5.5),
             compassEnabled: true,
             onMapClick: _onMapClick,
           ),
